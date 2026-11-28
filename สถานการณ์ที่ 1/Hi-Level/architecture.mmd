@@ -1,0 +1,24 @@
+flowchart TB
+  U["👥 ผู้ใช้ ~50,000 คน · Web / iOS / Android"]
+
+  subgraph EDGE["① ด่านหน้า (Edge) — กรองและรับโหลดส่วนใหญ่"]
+    direction LR
+    CDN["CDN<br/>ส่งหน้าเว็บ/สถานะจาก cache"] --> WAF["WAF + Rate Limit<br/>กรอง Bot / คนกดรัว"] --> WR["Waiting Room<br/>ปล่อยคนเข้าเป็นจังหวะ"]
+  end
+
+  subgraph FS["Flash Sale Zone — แยกขาดจากระบบหลัก"]
+    direction LR
+    GW["② API Gateway<br/>ตรวจ Login"] --> APP["③ Claim Service<br/>ตอบผลทันที"]
+    APP <-->|"ได้ / หมด / ได้ไปแล้ว"| R[("④ Redis<br/>ตัดสินสิทธิ์ 1,000")]
+    R --> Q[["⑤ Queue"]] --> WK["Worker"] --> DB[("⑥ Database<br/>บันทึกถาวร")]
+  end
+
+  CO["🛒 ระบบหลัก: หน้าร้าน / Checkout"]
+  MON["📊 Monitoring & Alert"]
+
+  U --> EDGE --> FS
+  CO -. ตรวจโค้ดตอนชำระเงิน .-> DB
+  FS -.-> MON
+
+  classDef key fill:#FFF4D6,stroke:#E0A800,stroke-width:2px,color:#222;
+  class R key;
